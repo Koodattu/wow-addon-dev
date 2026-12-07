@@ -1,7 +1,7 @@
 --[[
 # Element: ClassPower
 
-Handles the visibility and updating of the player's class resources (like Chi Orbs or Holy Power) and combo points.
+Handles the visibility and updating of vehicle and player class resources (like Combo Points or Holy Power).
 
 ## Widget
 
@@ -48,6 +48,7 @@ local Private = oUF.Private
 local STATE = {}
 
 local unitIsUnit = Private.unitIsUnit
+local GameCompatibility = Private.GameCompatibility
 
 local playerClass = UnitClassBase('player')
 
@@ -74,7 +75,7 @@ local SPELL_ICICLES = 205473
 local SPELL_ICICLES_TALENT = 1246832
 local SPELL_MAELSTROM_WEAPON = 344179
 local SPELL_MAELSTROM_WEAPON_TALENT = 187880
-local SPELL_SHRED = 5221
+local SPELL_CAT_FORM = 768
 local SPELL_SILENCE_THE_WHISPERS = Constants.UnitPowerSpellIDs.SILENCE_THE_WHISPERS_SPELL_ID or 1227702
 local SPELL_TIP_OF_THE_SPEAR = 260286
 local SPELL_TIP_OF_THE_SPEAR_TALENT = 260285
@@ -99,15 +100,23 @@ local function GetGenericPowerColor(element, powerType)
 	return element.__owner.colors.power[powerType]
 end
 
-local function GetComboPoints(unit)
-	return UnitPower(unit, Enum.PowerType.ComboPoints), GetUnitChargedPowerPoints(unit)
+local GetComboPointsPower
+if(GameCompatibility.Warlords) then
+	function GetComboPointsPower(unit)
+		return UnitPower(unit, Enum.PowerType.ComboPoints), GetUnitChargedPowerPoints(unit)
+	end
+else
+	function GetComboPointsPower(unit)
+		-- combo points are tied to the target unit before 6.x
+		return GetComboPoints(unit, 'target')
+	end
 end
 
-local function GetComboPointsMax(unit)
+local function GetComboPointsPowerMax(unit)
 	return UnitPowerMax(unit, Enum.PowerType.ComboPoints)
 end
 
-if(playerClass == 'DEMONHUNTER') then
+if(playerClass == 'DEMONHUNTER' and GameCompatibility.Midnight) then
 	local function GetSoulFragments()
 		if(C_UnitAuras.GetPlayerAuraBySpellID(SPELL_VOID_METAMORPHOSIS)) then
 			local auraInfo = C_UnitAuras.GetPlayerAuraBySpellID(SPELL_SILENCE_THE_WHISPERS)
@@ -151,11 +160,11 @@ if(playerClass == 'DEMONHUNTER') then
 	end
 elseif(playerClass == 'DRUID') then
 	GetPowerUpdaters = function()
-		return GetComboPoints, GetComboPointsMax, GetGenericPowerColor
+		return GetComboPointsPower, GetComboPointsPowerMax, GetGenericPowerColor
 	end
 
 	GetPowerInfo = function()
-		if(UnitPowerType('player') == Enum.PowerType.Energy and C_SpellBook.IsSpellKnown(SPELL_SHRED)) then
+		if(UnitPowerType('player') == Enum.PowerType.Energy and C_SpellBook.IsSpellKnown(SPELL_CAT_FORM)) then
 			return POWER_TYPE_COMBO_POINTS, Enum.PowerType.ComboPoints
 		end
 	end
@@ -167,7 +176,7 @@ elseif(playerClass == 'EVOKER') then
 	GetPowerInfo = function() -- might as well be static
 		return POWER_TYPE_ESSENCE, Enum.PowerType.Essence
 	end
-elseif(playerClass == 'HUNTER') then
+elseif(playerClass == 'HUNTER' and GameCompatibility.BattleForAzeroth) then
 	local function GetTipOfTheSpear()
 		local auraInfo = C_UnitAuras.GetPlayerAuraBySpellID(SPELL_TIP_OF_THE_SPEAR)
 		if(auraInfo) then
@@ -194,7 +203,7 @@ elseif(playerClass == 'HUNTER') then
 			return POWER_TYPE_TIP_OF_THE_SPEAR
 		end
 	end
-elseif(playerClass == 'MAGE') then
+elseif(playerClass == 'MAGE' and GameCompatibility.Midnight) then
 	local function GetIcicles(unit)
 		local auraInfo = C_UnitAuras.GetPlayerAuraBySpellID(SPELL_ICICLES)
 		if(auraInfo) then
@@ -245,7 +254,7 @@ elseif(playerClass == 'MONK') then
 			return POWER_TYPE_CHI, Enum.PowerType.Chi
 		end
 	end
-elseif(playerClass == 'PALADIN') then
+elseif(playerClass == 'PALADIN' and GameCompatibility.Cataclysm) then
 	GetPowerUpdaters = function()
 		return GetGenericPower, GetGenericPowerMax, GetGenericPowerColor
 	end
@@ -255,13 +264,13 @@ elseif(playerClass == 'PALADIN') then
 	end
 elseif(playerClass == 'ROGUE') then
 	GetPowerUpdaters = function()
-		return GetComboPoints, GetComboPointsMax, GetGenericPowerColor
+		return GetComboPointsPower, GetComboPointsPowerMax, GetGenericPowerColor
 	end
 
 	GetPowerInfo = function() -- might as well be static
 		return POWER_TYPE_COMBO_POINTS, Enum.PowerType.ComboPoints
 	end
-elseif(playerClass == 'SHAMAN') then
+elseif(playerClass == 'SHAMAN') then -- TBD
 	local function GetMaelstromWeapon()
 		local auraInfo = C_UnitAuras.GetPlayerAuraBySpellID(SPELL_MAELSTROM_WEAPON)
 		if(auraInfo) then
@@ -284,7 +293,7 @@ elseif(playerClass == 'SHAMAN') then
 			return POWER_TYPE_MAELSTROM -- we re-use the power type from elemental
 		end
 	end
-elseif(playerClass == 'WARLOCK') then
+elseif(playerClass == 'WARLOCK' and GameCompatibility.Cataclysm) then
 	local function GetSoulShardsDestruction(unit)
 		return UnitPower(unit, Enum.PowerType.SoulShards, true) / UnitPowerDisplayMod(Enum.PowerType.SoulShards)
 	end
@@ -342,6 +351,12 @@ end
 
 local function Update(self, event, unit, powerType)
 	local element = self.ClassPower
+	if(event == 'PLAYER_TARGET_CHANGED') then
+		-- event does not have valid args, need to fake it
+		unit = 'player'
+		powerType = STATE[element].powerType
+	end
+
 	if(not unit) then
 		return
 	elseif(unit == 'vehicle' and powerType ~= POWER_TYPE_COMBO_POINTS) then
@@ -461,7 +476,7 @@ local function Visibility(self, event, unit)
 
 	if(shouldEnable) then
 		if(unit == 'vehicle') then
-			GetPower, GetPowerMax, GetPowerColor = GetComboPoints, GetComboPointsMax, GetGenericPowerColor
+			GetPower, GetPowerMax, GetPowerColor = GetComboPointsPower, GetComboPointsPowerMax, GetGenericPowerColor
 		else
 			GetPower, GetPowerMax, GetPowerColor = GetPowerUpdaters()
 		end
@@ -523,6 +538,12 @@ do
 
 		self:RegisterEvent('SPELLS_CHANGED', ColorPath, true)
 
+		if(not GameCompatibility.Warlords) then
+			-- combo points are tied to the target before 6.x, so we need to
+			-- update the element whenever the target changes
+			self:RegisterEvent('PLAYER_TARGET_CHANGED', Path, true)
+		end
+
 		local element = self.ClassPower
 		STATE[element].enabled = true
 
@@ -539,6 +560,7 @@ do
 		self:UnregisterEvent('UNIT_MAXPOWER', Path)
 		self:UnregisterEvent('UNIT_POWER_POINT_CHARGE', Path)
 		self:UnregisterEvent('SPELLS_CHANGED', ColorPath)
+		self:UnregisterEvent('PLAYER_TARGET_CHANGED', Path)
 
 		if(not unregisterOnly) then
 			local element = self.ClassPower
