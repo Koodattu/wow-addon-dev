@@ -18,13 +18,15 @@ Omitting `--luac` still verifies hashes and XML/TOC file references, but does no
 
 Local modifications, missing tracked files, moved current tags, and collisions with unmanaged files stop the update. Resolve local patches explicitly before retrying; do not regenerate hashes simply to silence a mismatch. The script validates every candidate before writing library files. It never executes upstream Lua.
 
-## GitHub automation
+## Manual GitHub workflows
 
-`Refresh addon libraries` runs monthly on the seventh at 04:23 UTC and can also be started manually from Actions. Changes are proposed on the single `codex/library-updates` branch. No changes means no new PR. Updates never auto-merge or install into WoW.
+`Refresh addon libraries` runs only when manually dispatched. Changes are proposed on the single `codex/library-updates` branch. No changes means no new PR. Updates never auto-merge or install into WoW.
 
-The refresh job checks Lua syntax and XML/TOC references before creating a PR, then explicitly dispatches `Library checks` on the PR branch. This dispatch is needed because PRs created with `GITHUB_TOKEN` do not automatically trigger the usual PR workflow.
+The refresh job checks Lua syntax and XML/TOC references before creating a PR.
+It does not launch another workflow. To check a proposed update on GitHub, manually
+dispatch `Library checks` or `Vaarattu regression tests` against the update branch.
 
-Before enabling the schedule, merge the workflows into `main` and enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. The repository's default workflow permissions can remain read-only; only the refresh workflow requests write permissions. No personal access token is needed.
+The refresh workflow needs **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Default permissions can remain read-only. No personal access token is needed.
 
 Review upstream changes and test target switching, aura displays, health/absorb bars, power bars, and relevant indicators in WoW before merging an oUF update. GitHub checks cannot reproduce WoW rendering, combat restrictions, or secret-value behavior.
 

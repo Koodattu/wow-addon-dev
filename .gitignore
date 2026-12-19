@@ -41,3 +41,5 @@ luac.out
 
 /PRE-Data-Export/.venv
 /CraftSim
+/.wow/
+/.codex/config.toml

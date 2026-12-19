@@ -1,8 +1,8 @@
 {
   "servers": {
-    "wow-api": {
+    "wow-addon-api": {
       "command": "cmd",
-      "args": ["/c", "npx", "wow-api-mcp"]
+      "args": ["/c", "npx", "-y", "wow-addon-api-mcp@latest"]
     }
   }
 }

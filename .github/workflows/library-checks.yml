@@ -1,21 +1,6 @@
 name: Library checks
 
 on:
-  pull_request:
-    paths:
-      - '.github/vendor-libraries.json'
-      - '.github/workflows/library-*.yml'
-      - 'scripts/update_libraries.py'
-      - 'tests/test_update_libraries.py'
-      - 'vaarattu-unit-frames/Libraries/oUF/**'
-  push:
-    branches: [main]
-    paths:
-      - '.github/vendor-libraries.json'
-      - '.github/workflows/library-*.yml'
-      - 'scripts/update_libraries.py'
-      - 'tests/test_update_libraries.py'
-      - 'vaarattu-unit-frames/Libraries/oUF/**'
   workflow_dispatch:
 
 permissions:

@@ -1,14 +1,11 @@
 name: Refresh addon libraries
 
 on:
-  schedule:
-    - cron: '23 4 7 * *'
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 concurrency:
   group: addon-library-refresh
@@ -29,8 +26,7 @@ jobs:
       - run: python -B -m unittest discover -s tests -p 'test_update_libraries.py'
       - name: Update and validate libraries
         run: python -B scripts/update_libraries.py --update --luac luac5.1 --summary "$RUNNER_TEMP/library-update.md"
-      - id: pull-request
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
+      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
         with:
           branch: codex/library-updates
           delete-branch: true
@@ -40,9 +36,3 @@ jobs:
           add-paths: |
             .github/vendor-libraries.json
             vaarattu-unit-frames/Libraries/oUF
-      - name: Run CI for the update PR
-        if: steps.pull-request.outputs.pull-request-operation == 'created' || steps.pull-request.outputs.pull-request-operation == 'updated'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_BRANCH: ${{ steps.pull-request.outputs.pull-request-branch }}
-        run: gh workflow run library-checks.yml --ref "$PR_BRANCH"

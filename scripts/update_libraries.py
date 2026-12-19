@@ -49,19 +49,22 @@ def verify_local(root, library):
     return files
 
 
+def load_references(name, data):
+    if name.endswith(".xml"):
+        document = ET.fromstring(data)
+        return [node.attrib["file"] for node in document.iter()
+                if node.tag.rsplit("}", 1)[-1] in {"Script", "Include"} and "file" in node.attrib]
+    if name.endswith(".toc"):
+        return [line.strip() for line in data.decode("utf-8-sig").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")]
+    return []
+
+
 def validate_files(files, luac=None):
     if not files or "LICENSE.txt" not in files:
         raise ValueError("Library snapshot must include files and LICENSE.txt")
     for name, data in files.items():
-        references = []
-        if name.endswith(".xml"):
-            document = ET.fromstring(data)
-            references = [node.attrib["file"] for node in document.iter()
-                          if node.tag.rsplit("}", 1)[-1] in {"Script", "Include"} and "file" in node.attrib]
-        elif name.endswith(".toc"):
-            references = [line.strip() for line in data.decode("utf-8-sig").splitlines()
-                          if line.strip() and not line.lstrip().startswith("#")]
-        for reference in references:
+        for reference in load_references(name, data):
             target = PurePosixPath(name).parent / reference.replace("\\", "/")
             if target.as_posix() not in files:
                 raise ValueError(f"{name}: missing or unmanaged load reference: {reference}")

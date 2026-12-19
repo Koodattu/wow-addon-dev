@@ -1,0 +1,43 @@
+-- Check globals and control flow in addon-owned code, including oUF_Elements.
+std = "lua51"
+only = {"11", "5"}
+
+read_globals = {
+    "AbbreviateLargeNumbers", "AbbreviateNumbers", "ACCEPT", "Ambiguate", "AnchorUtil",
+    "AuraContainerSortDirection", "AuraContainerSortMethod", "BCDMG", "C_AddOns", "C_ClassColor",
+    "C_CurveUtil", "C_QuestLog", "C_Secrets", "C_SpecializationInfo", "C_Spell", "C_SpellBook",
+    "C_StringUtil", "C_Timer", "C_UI", "C_UnitAuras", "CANCEL", "CheckInteractDistance", "CLOSE",
+    "CopyTable", "CreateColor", "CreateFrame", "CurveConstants", "date", "DEAD", "Enum",
+    "EXIT_GAME", "GameTooltip", "GameTooltip_SetDefaultAnchor", "GetBuildInfo", "GetInstanceInfo",
+    "GetNumGroupMembers", "GetNumSpecializations", "GetPhysicalScreenSize", "GetRaidRosterInfo",
+    "GetShapeshiftFormID", "GetSpecialization", "GetSpecializationInfo", "GetTime", "HideUIPanel",
+    "hooksecurefunc", "InCombatLockdown", "IsResting", "issecretvalue", "IsSpellKnown", "LibStub",
+    "LOG_OUT", "LOGOUT", "MACROS", "PlaySound", "RAID_CLASS_COLORS", "RegisterStateDriver",
+    "RegisterUnitWatch", "RETURN_TO_GAME", "SCMAPI", "SetPortraitTexture", "SHAMAN_TOTEM_PRIORITIES",
+    "SOUNDKIT", "STANDARD_TEXT_FONT", "STANDARD_TOTEM_PRIORITIES", "StaticPopup_Show", "strtrim",
+    "tremove", "UIParent", "UnitAffectingCombat", "UnitCanAttack", "UnitCanCooperate", "UnitClass",
+    "UnitClassBase", "UnitClassification", "UnitExists", "UnitGetTotalAbsorbs", "UnitGroupRolesAssigned",
+    "UnitGUID", "UnitHealth", "UnitHealthMax", "UnitHealthMissing", "UnitHealthPercent", "UnitInParty",
+    "UnitInPartyIsAI", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead", "UnitIsDeadOrGhost",
+    "UnitIsFriend", "UnitIsGhost", "UnitIsPlayer", "UnitIsQuestBoss", "UnitIsUnit", "UnitIsVisible",
+    "UnitName", "UnitPhaseReason", "UnitPower", "UnitPowerMax", "UnitPowerPercent", "UnitPowerType",
+    "UnitReaction", "UnitShouldDisplaySpellTargetName", "UnitSpellTargetName", "UnregisterStateDriver",
+    "UnregisterUnitWatch", "wipe", "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE",
+}
+
+globals = {
+    "GameMenuFrame", "SlashCmdList", "StaticPopupDialogs", "UUFG",
+    "SLASH_UUF1", "SLASH_UUF2", "SLASH_UUF3", "SLASH_UUF4", "SLASH_UUF5", "SLASH_UUFRELOAD1",
+}
+
+-- Existing settings callbacks and controls are global in GUI.lua only.
+files["**/GUI.lua"].globals = {
+    "Container", "CopyFromProfileDropdown", "DeleteProfileDropdown", "GlobalProfileDropdown",
+    "RefreshAlternativePowerBarGUI", "RefreshAuraGUI", "RefreshCastBarBarSettings",
+    "RefreshCastBarDurationSettings", "RefreshCastBarIconSettings", "RefreshCastBarSpellNameSettings",
+    "RefreshClassificationIndicatorGUI", "RefreshHealPredictionSettings", "RefreshMouseoverGUI",
+    "RefreshPhaseGUI", "RefreshPortraitGUI", "RefreshPowerBarGUI", "RefreshPvPIndicatorGUI",
+    "RefreshQuestIndicatorGUI", "RefreshRoleGUI", "RefreshSecondaryPowerBarGUI", "RefreshSortOrders",
+    "RefreshStatusGUI", "RefreshTargetIndicatorGUI", "RefreshThreatIndicatorGUI",
+    "RefreshTotemsIndicatorGUI", "ResetProfileButton", "SelectProfileDropdown", "UseGlobalProfileToggle",
+}
