@@ -83,12 +83,15 @@ A default texture will be applied to the StatusBar and Texture widgets if they d
 local _, ns = ...
 local oUF = ns.oUF
 
+local Private = oUF.Private
+local GameVersion = Private.GameVersion
+
 local STATE = {}
 
 local FALLBACK_ICON = 136243 -- Interface\ICONS\Trade_Engineering
 local FAILED = _G.FAILED or 'Failed'
 local INTERRUPTED = _G.INTERRUPTED or 'Interrupted'
-local GLOBAL_SPELL_ID = 61304 -- Global Cooldown
+local GLOBAL_SPELL_ID = GameVersion.Forever and 1283885 or 61304 -- Global Cooldown
 
 local defaultFormatter = C_StringUtil.CreateSecondsFormatter()
 defaultFormatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
@@ -548,7 +551,7 @@ local function CastGlobal(self, event, unit, _, spellID)
 	-- we need to fake some data
 	STATE[element].channeling = true
 
-	local duration = C_DurationUtil.CreateDuration()
+	local duration = element.globalCooldownDuration
 	duration:SetTimeFromStart(cooldownInfo.startTime, cooldownInfo.duration, cooldownInfo.modRate)
 
 	element:SetTimerDuration(duration, element.smoothing, Enum.StatusBarTimerDirection.RemainingTime)
@@ -671,6 +674,7 @@ local function Enable(self, unit)
 		end
 
 		if(unit == 'player' and element.showGlobalCooldown) then
+			element.globalCooldownDuration = element.globalCooldownDuration or C_DurationUtil.CreateDuration()
 			self:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED', CastGlobal)
 		end
 

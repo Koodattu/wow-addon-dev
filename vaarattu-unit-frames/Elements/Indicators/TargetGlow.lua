@@ -63,6 +63,7 @@ function UUF:UpdateTargetGlowIndicator(unitFrame, unit)
         local TargetIndicatorDB = UUF:GetUnitDB(unitFrame, unit).Indicators.Target
         if TargetIndicatorDB.Style == "Border" then
             local isTarget = TargetIndicatorDB.Enabled and UnitIsUnit("target", unit == "partyplayer" and "player" or unit)
+            if UUF:IsSecretValue(isTarget) then isTarget = false end
             unitFrame.Container:SetBackdropBorderColor(isTarget and TargetIndicatorDB.Colour[1] or 0, isTarget and TargetIndicatorDB.Colour[2] or 0, isTarget and TargetIndicatorDB.Colour[3] or 0, isTarget and (TargetIndicatorDB.Colour[4] or 1) or 1)
         else
             unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1)

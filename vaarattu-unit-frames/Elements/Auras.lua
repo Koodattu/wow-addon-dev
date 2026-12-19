@@ -214,7 +214,7 @@ local function ConfigureFlowLayout(container, AuraDB)
 end
 
 local function CreateSecureAuraContainer(unitFrame, unit, auraDBKey, auraType)
-	local container = unitFrame:CreateAuras()
+	local container = unitFrame:CreateAurasElement()
 	container.groupKey = AURA_GROUP_KEY
 	container.auraDBKey = auraDBKey
 	container.auraType = auraType

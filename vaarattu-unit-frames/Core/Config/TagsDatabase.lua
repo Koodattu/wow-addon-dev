@@ -28,24 +28,29 @@ function UUFG:AddTag(tagString, tagEvents, tagMethod, tagType, tagDescription)
     table.insert(tagDatabase[2], tagString)
 end
 
+oUF.Tags.SharedEvents.PLAYER_ROLES_ASSIGNED = true
+local healthEvents = "UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION"
+local healerEvents = "UNIT_POWER_UPDATE UNIT_MAXPOWER PLAYER_ROLES_ASSIGNED GROUP_ROSTER_UPDATE"
 local Tags = {
-    ["perhp"] = "UNIT_HEALTH UNIT_MAXHEALTH",
-    ["perhp-with-sign"] = "UNIT_HEALTH UNIT_MAXHEALTH",
-    ["curhp:abbr"] = "UNIT_HEALTH UNIT_MAXHEALTH",
-    ["curhpperhp"] = "UNIT_HEALTH UNIT_MAXHEALTH",
-    ["curhpperhp:abbr"] = "UNIT_HEALTH UNIT_MAXHEALTH",
+    ["perhp"] = healthEvents,
+    ["perhp-with-sign"] = healthEvents,
+    ["curhp:abbr"] = healthEvents,
+    ["curhpperhp"] = healthEvents,
+    ["curhpperhp:abbr"] = healthEvents,
     ["absorbs"] = "UNIT_ABSORB_AMOUNT_CHANGED",
     ["absorbs:abbr"] = "UNIT_ABSORB_AMOUNT_CHANGED",
     ["absorbs:truncate"] = "UNIT_ABSORB_AMOUNT_CHANGED",
-    ["maxhp:abbr"] = "UNIT_HEALTH UNIT_MAXHEALTH",
+    ["maxhp:abbr"] = healthEvents,
+    ["maxhp:abbr:colour"] = healthEvents,
 
     ["curpp:colour"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
     ["curpp:abbr"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
     ["curpp:abbr:colour"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
 	["curpp:manapercent"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
-	["curpp:manapercent:healer"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER PLAYER_ROLES_ASSIGNED GROUP_ROSTER_UPDATE",
-	["curpp:manapercent-with-sign:healer"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER PLAYER_ROLES_ASSIGNED GROUP_ROSTER_UPDATE",
-	["curpp:manapercent-with-sign:healer:colour"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER PLAYER_ROLES_ASSIGNED GROUP_ROSTER_UPDATE",
+	["curpp:manapercent:healer"] = healerEvents,
+	["curpp:manapercent:healer:colour"] = healerEvents,
+	["curpp:manapercent-with-sign:healer"] = healerEvents,
+	["curpp:manapercent-with-sign:healer:colour"] = healerEvents,
 	["curpp:manapercent:abbr"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
     ["curpp:manapercent-with-sign"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
     ["curpp:manapercent-with-sign:abbr"] = "UNIT_POWER_UPDATE UNIT_MAXPOWER",
@@ -79,10 +84,10 @@ for i = 1, 25 do
 end
 
 for i = 1, 3 do
-    Tags["perhp" .. ":" .. i] = "UNIT_HEALTH UNIT_MAXHEALTH"
-    Tags["perhp-with-sign" .. ":" .. i] = "UNIT_HEALTH UNIT_MAXHEALTH"
-    Tags["curhpperhp" .. ":" .. i] = "UNIT_HEALTH UNIT_MAXHEALTH"
-    Tags["curhpperhp:abbr" .. ":" .. i] = "UNIT_HEALTH UNIT_MAXHEALTH"
+    Tags["perhp" .. ":" .. i] = healthEvents
+    Tags["perhp-with-sign" .. ":" .. i] = healthEvents
+    Tags["curhpperhp" .. ":" .. i] = healthEvents
+    Tags["curhpperhp:abbr" .. ":" .. i] = healthEvents
     Tags["perpp" .. ":" .. i] = "UNIT_POWER_UPDATE UNIT_MAXPOWER"
     Tags["curpp:manapercent" .. ":" .. i] = "UNIT_POWER_UPDATE UNIT_MAXPOWER"
     Tags["curpp:manapercent:abbr" .. ":" .. i] = "UNIT_POWER_UPDATE UNIT_MAXPOWER"
@@ -219,287 +224,169 @@ local function FetchUnitPowerColour(unit)
     return 1, 1, 1
 end
 
-oUF.Tags.Methods["perhp"] = function(unit)
+local function HealthStatus(unit)
     if not unit or not UnitExists(unit) then return "" end
-    local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-    local unitStatus = UnitIsDead(unit) and DEAD or UnitIsGhost(unit) and "Ghost" or not UnitIsConnected(unit) and "Offline"
-    if unitStatus then
-        return unitStatus
-    else
-        return string.format("%.0f", unitHealthPercent)
+    if UnitIsDead(unit) then return DEAD end
+    if UnitIsGhost(unit) then return "Ghost" end
+    if not UnitIsConnected(unit) then return "Offline" end
+end
+
+local function HealthPercentTag(format)
+    return function(unit)
+        local status = HealthStatus(unit)
+        if status then return status end
+        local percent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
+        return string.format(format, percent)
     end
 end
 
-oUF.Tags.Methods["perhp-with-sign"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-    local unitStatus = UnitIsDead(unit) and DEAD or UnitIsGhost(unit) and "Ghost" or not UnitIsConnected(unit) and "Offline"
-    if unitStatus then
-        return unitStatus
-    else
-        return string.format("%.0f%%", unitHealthPercent)
+local function CombinedHealthTag(precision, abbreviate)
+    local percentFormat = "%." .. precision .. "f%%"
+    return function(unit)
+        local status = HealthStatus(unit)
+        if status then return status end
+        local health = UnitHealth(unit)
+        if abbreviate then health = AbbreviateValue(health) end
+        local percent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
+        if UUF.SEPARATOR == "[]" then
+            return string.format("%s [" .. percentFormat .. "]", health, percent)
+        elseif UUF.SEPARATOR == "()" then
+            return string.format("%s (" .. percentFormat .. ")", health, percent)
+        elseif UUF.SEPARATOR == " " then
+            return string.format("%s " .. percentFormat, health, percent)
+        end
+        return string.format("%s %s " .. percentFormat, health, UUF.SEPARATOR, percent)
     end
 end
 
-for i = 1, 3 do
-    local precision = i
-    oUF.Tags.Methods["perhp-with-sign" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-        return string.format("%." .. precision .. "f", unitHealthPercent)
-    end
-end
+oUF.Tags.Methods["perhp"] = HealthPercentTag("%.0f")
+oUF.Tags.Methods["perhp-with-sign"] = HealthPercentTag("%.0f%%")
+oUF.Tags.Methods["curhpperhp"] = CombinedHealthTag(0)
+oUF.Tags.Methods["curhpperhp:abbr"] = CombinedHealthTag(0, true)
 
 oUF.Tags.Methods["curhp:abbr"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitHealth = UnitHealth(unit)
-    local unitStatus = UnitIsDead(unit) and DEAD or UnitIsGhost(unit) and "Ghost" or not UnitIsConnected(unit) and "Offline"
-    if unitStatus then
-        return unitStatus
-    else
-        return string.format("%s", AbbreviateValue(unitHealth))
-    end
-end
-
-oUF.Tags.Methods["curhpperhp"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitHealth = UnitHealth(unit)
-    local unitMaxHealth = UnitHealthMax(unit)
-    local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-    local unitStatus = UnitIsDead(unit) and DEAD or UnitIsGhost(unit) and "Ghost" or not UnitIsConnected(unit) and "Offline"
-    if unitStatus then
-        return unitStatus
-    else
-        if UUF.SEPARATOR == "[]" then
-            return string.format("%s [%.0f%%]", unitHealth, unitHealthPercent)
-        elseif UUF.SEPARATOR == "()" then
-            return string.format("%s (%.0f%%)", unitHealth, unitHealthPercent)
-        elseif UUF.SEPARATOR == " " then
-            return string.format("%s %.0f%%", unitHealth, unitHealthPercent)
-        else
-            return string.format("%s %s %.0f%%", unitHealth, UUF.SEPARATOR, unitHealthPercent)
-        end
-    end
-end
-
-oUF.Tags.Methods["curhpperhp:abbr"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitHealth = UnitHealth(unit)
-    local unitMaxHealth = UnitHealthMax(unit)
-    local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-    local unitStatus = UnitIsDead(unit) and DEAD or UnitIsGhost(unit) and "Ghost" or not UnitIsConnected(unit) and "Offline"
-    if unitStatus then
-        return unitStatus
-    else
-        if UUF.SEPARATOR == "[]" then
-            return string.format("%s [%.0f%%]", AbbreviateValue(unitHealth), unitHealthPercent)
-        elseif UUF.SEPARATOR == "()" then
-            return string.format("%s (%.0f%%)", AbbreviateValue(unitHealth), unitHealthPercent)
-        elseif UUF.SEPARATOR == " " then
-            return string.format("%s %.0f%%", AbbreviateValue(unitHealth), unitHealthPercent)
-        else
-            return string.format("%s %s %.0f%%", AbbreviateValue(unitHealth), UUF.SEPARATOR, unitHealthPercent)
-        end
-    end
+    local status = HealthStatus(unit)
+    if status then return status end
+    return string.format("%s", AbbreviateValue(UnitHealth(unit)))
 end
 
 oUF.Tags.Methods["absorbs"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
-    local absorbAmount = UnitGetTotalAbsorbs(unit) or 0
-    if absorbAmount then
-        return string.format("%s", absorbAmount)
-    end
+    local absorbAmount = UnitGetTotalAbsorbs(unit)
+    return string.format("%s", absorbAmount)
 end
 
 oUF.Tags.Methods["absorbs:abbr"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
-    local absorbAmount = UnitGetTotalAbsorbs(unit) or 0
-    if absorbAmount then
-        return string.format("%s", AbbreviateValue(absorbAmount))
-    end
+    local absorbAmount = UnitGetTotalAbsorbs(unit)
+    return string.format("%s", AbbreviateValue(absorbAmount))
 end
 
 oUF.Tags.Methods["absorbs:truncate"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
-    local absorbAmount = UnitGetTotalAbsorbs(unit) or 0
-    if absorbAmount then
-        return string.format("%s", C_StringUtil.TruncateWhenZero(absorbAmount))
-    end
+    local absorbAmount = UnitGetTotalAbsorbs(unit)
+    return string.format("%s", C_StringUtil.TruncateWhenZero(absorbAmount))
 end
 
 oUF.Tags.Methods["curpp:colour"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local powerColourR, powerColourG, powerColourB = FetchUnitPowerColour(unit)
     local unitPower = UnitPower(unit)
-    if unitPower then
-        return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, unitPower)
-    end
+    return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, unitPower)
 end
 
 oUF.Tags.Methods["maxpp:colour"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local powerColourR, powerColourG, powerColourB = FetchUnitPowerColour(unit)
     local unitPowerMax = UnitPowerMax(unit)
-    if unitPowerMax then
-        return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, unitPowerMax)
-    end
+    return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, unitPowerMax)
 end
 
 oUF.Tags.Methods["curpp:abbr"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local unitPower = UnitPower(unit)
-    if unitPower then
-        return string.format("%s", AbbreviateValue(unitPower))
-    end
+    return string.format("%s", AbbreviateValue(unitPower))
 end
 
-oUF.Tags.Methods["curpp:manapercent"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitPower = UnitPower(unit)
-    local unitPowerType = UnitPowerType(unit)
-    if unitPowerType == Enum.PowerType.Mana and unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f", powerPercent)
-    else
-        return string.format("%s", unitPower)
-    end
-end
-
-oUF.Tags.Methods["curpp:manapercent:healer"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-	local role = UnitGroupRolesAssigned(unit)
-	if UUF:IsSecretValue(role) or role ~= "HEALER" then return "" end
-    local unitPower = UnitPower(unit, Enum.PowerType.Mana)
-    if unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f", powerPercent)
-    end
-end
-
-oUF.Tags.Methods["curpp:manapercent:healer:colour"] = function(unit)
-    if not unit then return end
-	local role = UnitGroupRolesAssigned(unit)
-	if UUF:IsSecretValue(role) or role ~= "HEALER" then return end
-    local unitPower = UnitPower(unit, Enum.PowerType.Mana)
-    if unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        local manaColour = UUF.db.profile.General.Colours.Power[0]
-        if manaColour then
-            local manaColourR, manaColourG, manaColourB = unpack(manaColour)
-            return string.format("|cff%02x%02x%02x%.f|r", manaColourR * 255, manaColourG * 255, manaColourB * 255, powerPercent)
+-- Power amounts can be secret. Select the format by power type or role only.
+local function ManaPercentTag(format, abbreviate)
+    return function(unit)
+        if not unit or not UnitExists(unit) then return "" end
+        if UnitPowerType(unit) == Enum.PowerType.Mana then
+            local percent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
+            return string.format(format, percent)
         end
+        local power = UnitPower(unit)
+        if abbreviate then return string.format("%s", AbbreviateValue(power)) end
+        return string.format("%s", power)
     end
 end
 
-oUF.Tags.Methods["curpp:manapercent-with-sign:healer"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-	local role = UnitGroupRolesAssigned(unit)
-	if UUF:IsSecretValue(role) or role ~= "HEALER" then return "" end
-    local unitPower = UnitPower(unit, Enum.PowerType.Mana)
-    if unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f%%", powerPercent)
+local function RegisterManaTags(suffix, format)
+    oUF.Tags.Methods["curpp:manapercent" .. suffix] = ManaPercentTag(format)
+    oUF.Tags.Methods["curpp:manapercent-with-sign" .. suffix] = ManaPercentTag(format .. "%%")
+    oUF.Tags.Methods["curpp:manapercent:abbr" .. suffix] = ManaPercentTag(format, true)
+    oUF.Tags.Methods["curpp:manapercent-with-sign:abbr" .. suffix] = ManaPercentTag(format .. "%%", true)
+end
+
+RegisterManaTags("", "%.0f")
+
+local function HealerManaTag(format, coloured)
+    return function(unit)
+        if not unit or not UnitExists(unit) then return "" end
+        local role = UnitGroupRolesAssigned(unit)
+        if UUF:IsSecretValue(role) or role ~= "HEALER" then return "" end
+        local percent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
+        if not coloured then return string.format(format, percent) end
+        local colour = UUF.db.profile.General.Colours.Power[Enum.PowerType.Mana]
+        if not colour then return "" end
+        return string.format(format, colour[1] * 255, colour[2] * 255, colour[3] * 255, percent)
     end
 end
 
-oUF.Tags.Methods["curpp:manapercent-with-sign:healer:colour"] = function(unit)
-    if not unit then return end
-	local role = UnitGroupRolesAssigned(unit)
-	if UUF:IsSecretValue(role) or role ~= "HEALER" then return end
-    local unitPower = UnitPower(unit, Enum.PowerType.Mana)
-    if unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        local manaColour = UUF.db.profile.General.Colours.Power[0]
-        if manaColour then
-            local manaColourR, manaColourG, manaColourB = unpack(manaColour)
-            return string.format("|cff%02x%02x%02x%.f%%|r", manaColourR * 255, manaColourG * 255, manaColourB * 255, powerPercent)
-        end
-    end
-end
-
-oUF.Tags.Methods["curpp:manapercent-with-sign"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitPower = UnitPower(unit)
-    local unitPowerType = UnitPowerType(unit)
-    if unitPowerType == Enum.PowerType.Mana and unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f%%", powerPercent)
-    else
-        return string.format("%s", unitPower)
-    end
-end
-
-oUF.Tags.Methods["curpp:manapercent:abbr"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitPower = UnitPower(unit)
-    local unitPowerType = UnitPowerType(unit)
-    if unitPowerType == Enum.PowerType.Mana and unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f", powerPercent)
-    else
-        return string.format("%s", AbbreviateValue(unitPower))
-    end
-end
-
-oUF.Tags.Methods["curpp:manapercent-with-sign:abbr"] = function(unit)
-    if not unit or not UnitExists(unit) then return "" end
-    local unitPower = UnitPower(unit)
-    local unitPowerType = UnitPowerType(unit)
-    if unitPowerType == Enum.PowerType.Mana and unitPower then
-        local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-        return string.format("%.f%%", powerPercent)
-    else
-        return string.format("%s", AbbreviateValue(unitPower))
-    end
-end
+oUF.Tags.Methods["curpp:manapercent:healer"] = HealerManaTag("%.0f")
+oUF.Tags.Methods["curpp:manapercent:healer:colour"] = HealerManaTag("|cff%02x%02x%02x%.0f|r", true)
+oUF.Tags.Methods["curpp:manapercent-with-sign:healer"] = HealerManaTag("%.0f%%")
+oUF.Tags.Methods["curpp:manapercent-with-sign:healer:colour"] = HealerManaTag("|cff%02x%02x%02x%.0f%%|r", true)
 
 oUF.Tags.Methods["maxpp:abbr"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local unitPowerMax = UnitPowerMax(unit)
-    if unitPowerMax then
-        return string.format("%s", AbbreviateValue(unitPowerMax))
-    end
+    return string.format("%s", AbbreviateValue(unitPowerMax))
 end
 
 oUF.Tags.Methods["curpp:abbr:colour"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local powerColourR, powerColourG, powerColourB = FetchUnitPowerColour(unit)
     local unitPower = UnitPower(unit)
-    if unitPower then
-        return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, AbbreviateValue(unitPower))
-    end
+    return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, AbbreviateValue(unitPower))
 end
 
 oUF.Tags.Methods["maxpp:abbr:colour"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local powerColourR, powerColourG, powerColourB = FetchUnitPowerColour(unit)
     local unitPowerMax = UnitPowerMax(unit)
-    if unitPowerMax then
-        return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, AbbreviateValue(unitPowerMax))
-    end
+    return string.format("|cff%02x%02x%02x%s|r", powerColourR * 255, powerColourG * 255, powerColourB * 255, AbbreviateValue(unitPowerMax))
 end
 
 oUF.Tags.Methods["maxhp:abbr"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local unitMaxHealth = UnitHealthMax(unit)
-    if unitMaxHealth then
-        return string.format("%s", AbbreviateValue(unitMaxHealth))
-    end
+    return string.format("%s", AbbreviateValue(unitMaxHealth))
 end
 
 oUF.Tags.Methods["maxhp:abbr:colour"] = function(unit)
     if not unit or not UnitExists(unit) then return "" end
     local classColourR, classColourG, classColourB = UUF:GetUnitColour(unit)
     local unitMaxHealth = UnitHealthMax(unit)
-    if unitMaxHealth then
-        return string.format("|cff%02x%02x%02x%s|r", classColourR * 255, classColourG * 255, classColourB * 255, AbbreviateValue(unitMaxHealth))
-    end
+    return string.format("|cff%02x%02x%02x%s|r", classColourR * 255, classColourG * 255, classColourB * 255, AbbreviateValue(unitMaxHealth))
 end
 
 oUF.Tags.Methods["name:colour"] = function(unit)
     local classColourR, classColourG, classColourB = UUF:GetUnitColour(unit)
-    local unitName = UnitName(unit) or ""
+    local unitName = UnitName(unit)
 	if UUF:IsSecretValue(unitName) then return unitName end
+    if not unitName then return "" end
     return string.format("|cff%02x%02x%02x%s|r", classColourR * 255, classColourG * 255, classColourB * 255, unitName)
 end
 
@@ -507,8 +394,9 @@ oUF.Tags.Methods["name:target"] = function(unit)
     local targetUnit = unit and (unit .. "target")
     local arrowSeperator = UUF.TOT_SEPARATOR
     if not targetUnit or not UnitExists(targetUnit) then return "" end
-	local unitName = UnitName(targetUnit) or ""
+	local unitName = UnitName(targetUnit)
 	if UUF:IsSecretValue(unitName) then return unitName end
+    if not unitName then return "" end
 	return string.format(" %s %s", arrowSeperator, unitName)
 end
 
@@ -517,8 +405,9 @@ oUF.Tags.Methods["name:target:colour"] = function(unit)
     local arrowSeperator = UUF.TOT_SEPARATOR
     if not targetUnit or not UnitExists(targetUnit) then return "" end
     local classColourR, classColourG, classColourB = UUF:GetUnitColour(targetUnit)
-    local unitName = UnitName(targetUnit) or ""
+    local unitName = UnitName(targetUnit)
 	if UUF:IsSecretValue(unitName) then return unitName end
+    if not unitName then return "" end
     return string.format(" %s |cff%02x%02x%02x%s|r", arrowSeperator, classColourR * 255, classColourG * 255, classColourB * 255, unitName)
 end
 
@@ -538,8 +427,9 @@ end
 
 local function ShortenUnitName(unit, maxChars)
     if not unit or not UnitExists(unit) then return "" end
-    local unitName = UnitName(unit) or ""
+    local unitName = UnitName(unit)
     if UUF:IsSecretValue(unitName) then return unitName end
+    if not unitName then return "" end
     if maxChars and maxChars > 0 then
         unitName = string.format("%." .. maxChars .. "s", unitName)
     end
@@ -585,47 +475,11 @@ end
 for i = 1, 3 do
     local precision = i
 
-    oUF.Tags.Methods["perhp" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-        return string.format("%." .. precision .. "f", unitHealthPercent)
-    end
+    oUF.Tags.Methods["perhp:" .. precision] = HealthPercentTag("%." .. precision .. "f")
+    oUF.Tags.Methods["perhp-with-sign:" .. precision] = HealthPercentTag("%." .. precision .. "f%%")
 
-    oUF.Tags.Methods["perhp-with-sign" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-        return string.format("%." .. precision .. "f", unitHealthPercent)
-    end
-
-    oUF.Tags.Methods["curhpperhp" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitHealth = UnitHealth(unit)
-        local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-        if UUF.SEPARATOR == "[]" then
-            return string.format("%s [%." .. precision .. "f%%]", unitHealth, unitHealthPercent)
-        elseif UUF.SEPARATOR == "()" then
-            return string.format("%s (%." .. precision .. "f%%)", unitHealth, unitHealthPercent)
-        elseif UUF.SEPARATOR == " " then
-            return string.format("%s %." .. precision .. "f%%", unitHealth, unitHealthPercent)
-        else
-            return string.format("%s %s %." .. precision .. "f%%", unitHealth, UUF.SEPARATOR, unitHealthPercent)
-        end
-    end
-
-    oUF.Tags.Methods["curhpperhp:abbr" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitHealth = UnitHealth(unit)
-        local unitHealthPercent = UnitHealthPercent(unit, false, CurveConstants.ScaleTo100)
-        if UUF.SEPARATOR == "[]" then
-            return string.format("%s [%." .. precision .. "f%%]", AbbreviateValue(unitHealth), unitHealthPercent)
-        elseif UUF.SEPARATOR == "()" then
-            return string.format("%s (%." .. precision .. "f%%)", AbbreviateValue(unitHealth), unitHealthPercent)
-        elseif UUF.SEPARATOR == " " then
-            return string.format("%s %." .. precision .. "f%%", AbbreviateValue(unitHealth), unitHealthPercent)
-        else
-            return string.format("%s %s %." .. precision .. "f%%", AbbreviateValue(unitHealth), UUF.SEPARATOR, unitHealthPercent)
-        end
-    end
+    oUF.Tags.Methods["curhpperhp:" .. precision] = CombinedHealthTag(precision)
+    oUF.Tags.Methods["curhpperhp:abbr:" .. precision] = CombinedHealthTag(precision, true)
 
     oUF.Tags.Methods["perpp" .. ":" .. precision] = function(unit)
         if not unit or not UnitExists(unit) then return "" end
@@ -633,55 +487,8 @@ for i = 1, 3 do
         return string.format("%." .. precision .. "f", unitPowerPercent)
     end
 
-    oUF.Tags.Methods["curpp:manapercent" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitPower = UnitPower(unit)
-        local unitPowerType = UnitPowerType(unit)
-        if unitPowerType == Enum.PowerType.Mana and unitPower then
-            local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-            return string.format("%." .. precision .. "f", powerPercent)
-        else
-            return string.format("%s", unitPower)
-        end
-    end
-
-    oUF.Tags.Methods["curpp:manapercent:abbr" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitPower = UnitPower(unit)
-        local unitPowerType = UnitPowerType(unit)
-        if unitPowerType == Enum.PowerType.Mana and unitPower then
-            local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-            return string.format("%." .. precision .. "f", powerPercent)
-        else
-            return string.format("%s", AbbreviateValue(unitPower))
-        end
-    end
-
-    oUF.Tags.Methods["curpp:manapercent-with-sign" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitPower = UnitPower(unit)
-        local unitPowerType = UnitPowerType(unit)
-        if unitPowerType == Enum.PowerType.Mana and unitPower then
-            local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-            return string.format("%." .. precision .. "f%%", powerPercent)
-        else
-            return string.format("%s", unitPower)
-        end
-    end
-
-    oUF.Tags.Methods["curpp:manapercent-with-sign:abbr" .. ":" .. precision] = function(unit)
-        if not unit or not UnitExists(unit) then return "" end
-        local unitPower = UnitPower(unit)
-        local unitPowerType = UnitPowerType(unit)
-        if unitPowerType == Enum.PowerType.Mana and unitPower then
-            local powerPercent = UnitPowerPercent(unit, Enum.PowerType.Mana, true, CurveConstants.ScaleTo100)
-            return string.format("%." .. precision .. "f%%", powerPercent)
-        else
-            return string.format("%s", AbbreviateValue(unitPower))
-        end
-    end
+    RegisterManaTags(":" .. precision, "%." .. precision .. "f")
 end
-
 
 local HealthTags = {
     {

@@ -1,6 +1,6 @@
 ## Title: |cFF8080FFVaarattu|r Unit Frames
-## Interface: 120000, 120001, 120005, 120007, 120100
-## Version: V12.1.0
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107
+## Version: V12.1.7
 ## Author: Vaarattu Unit Frames contributors
 ## Notes: Replacement Unit Frames for Blizzard. Focused on performance, customization & a complete out of the box experience.
 ## SavedVariables: UUFDB

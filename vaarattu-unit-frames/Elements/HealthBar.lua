@@ -107,9 +107,7 @@ function UUF:UpdateUnitHealthBar(unitFrame, unit)
         unitFrame:ClearAllPoints()
         unitFrame:SetSize(FrameDB.Width, FrameDB.Height)
         if unit == "player" or unit == "target" then
-            local parentFrame = UUF:GetUnitDB(unitFrame, unit).HealthBar.AnchorToCooldownViewer and _G["UUF_CDMAnchor"] or UIParent
-            UUF[unit:upper()]:SetPoint(FrameDB.Layout[1], parentFrame, FrameDB.Layout[2], FrameDB.Layout[3], FrameDB.Layout[4])
-            UUF[unit:upper()]:SetSize(FrameDB.Width, FrameDB.Height)
+            UUF:AnchorMainFrame(unitFrame, FrameDB.Layout, HealthBarDB.AnchorToCooldownViewer)
         elseif unit == "targettarget" or unit == "focus" or unit == "focustarget" or unit == "pet" then
             local parentFrame = _G[UUF:GetUnitDB(unitFrame, unit).Frame.AnchorParent] or UIParent
             UUF[unit:upper()]:SetPoint(FrameDB.Layout[1], parentFrame, FrameDB.Layout[2], FrameDB.Layout[3], FrameDB.Layout[4])

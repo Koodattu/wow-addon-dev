@@ -277,7 +277,7 @@ local function UnitInSpellsRange(unit, category)
 	return (inRange == nil and 1) or inRange
 end
 
-local function FriendlyIsInRange(unit, frame)
+local function FriendlyIsInRange(unit)
 	if UnitIsPlayer(unit) then
 		if isRetail then
 			local phaseReason = UnitPhaseReason(unit)
@@ -287,13 +287,12 @@ local function FriendlyIsInRange(unit, frame)
 
 	local inRange, wasChecked = UnitInRange(unit)
 	if UUF:IsSecretValue(wasChecked) then
-		if UnitInParty(unit) or UnitInRaid(unit) ~= nil then
-			frame.RangeIsInRange = inRange
-			frame.RangeWasChecked = wasChecked
-			return
+		local raidIndex = UnitInRaid(unit)
+		if UnitInParty(unit) or (not UUF:IsSecretValue(raidIndex) and raidIndex ~= nil) then
+			return inRange
 		end
-	elseif wasChecked and not inRange then
-		return false
+	elseif wasChecked and (UUF:IsSecretValue(inRange) or not inRange) then
+		return inRange
 	end
 
 	return UnitInSpellsRange(unit, "friendly")
@@ -369,8 +368,6 @@ end
 function UUF:UpdateRangeAlpha(frame, unit)
 	local RangeDB = UUF.db.profile.General.Range
 	if not RangeDB or not RangeDB.Enabled then frame:SetAlpha(1) return end
-	frame.RangeIsInRange = nil
-	frame.RangeWasChecked = nil
 	if not unit or not UnitExists(unit) or unit == "player" then frame:SetAlpha(1) return end
 
 	local inAlpha = RangeDB.InRange or 1
@@ -387,16 +384,13 @@ function UUF:UpdateRangeAlpha(frame, unit)
 		if not UUF:IsSecretValue(isPet) and isPet then
 			inRange = UnitInSpellsRange(unit, "pet")
 		elseif UnitIsConnected(unit) then
-			inRange = FriendlyIsInRange(unit, frame)
+			inRange = FriendlyIsInRange(unit)
 		else
 			inRange = false
 		end
 	end
 
-	if UUF:IsSecretValue(frame.RangeIsInRange) then
-		frame:SetAlphaFromBoolean(frame.RangeIsInRange, inAlpha, outAlpha)
-		return
-	elseif UUF:IsSecretValue(inRange) then
+	if UUF:IsSecretValue(inRange) then
 		frame:SetAlphaFromBoolean(inRange, inAlpha, outAlpha)
 		return
 	end

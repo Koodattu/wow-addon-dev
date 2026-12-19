@@ -38,7 +38,7 @@ UUF.LSM:Register("statusbar", "Skyline", "Interface\\AddOns\\VaarattuUnitFrames\
 UUF.LSM:Register("statusbar", "Stripes", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Stripes.png")
 UUF.LSM:Register("statusbar", "Thin Stripes", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\ThinStripes.png")
 
-UUF.LSM:Register("background", "Dragonflight", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Backgrounds\\Dragonflight_BG.tga")
+UUF.LSM:Register("background", "Dragonflight", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Dragonflight.tga")
 
 UUF.LSM:Register("font", "Expressway", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Fonts\\Expressway.ttf")
 UUF.LSM:Register("font", "Avante", "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Fonts\\Avante.ttf")
@@ -175,16 +175,6 @@ function UUF:GetInterruptSpellID()
 			return spellID
 		end
 	end
-end
-
-function UUF:IsInterruptOnCooldown()
-	local spellID = UUF:GetInterruptSpellID()
-	if not spellID then return false end
-	if C_Spell.GetSpellCooldown then
-		local cooldownInfo = C_Spell.GetSpellCooldown(spellID)
-		return cooldownInfo and cooldownInfo.isEnabled and cooldownInfo.isActive and not cooldownInfo.isOnGCD or false
-	end
-	return false
 end
 
 function UUF:FetchFrameName(unit)

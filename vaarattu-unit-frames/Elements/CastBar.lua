@@ -1,7 +1,8 @@
 local _, UUF = ...
+local interruptSpellID, interruptOnCooldown
 
 local function SetCastBarColour(castBar, unit, CastBarDB)
-	local r, g, b, a
+	local r, g, b, a = unpack(CastBarDB.Foreground)
 	if CastBarDB.ColourByClass then
 		local unitForClass = unit == "pet" and "player" or unit
 		local unitClass = select(2, UnitClass(unitForClass))
@@ -13,8 +14,7 @@ local function SetCastBarColour(castBar, unit, CastBarDB)
 		end
 		if unitColor then r, g, b, a = unitColor.r, unitColor.g, unitColor.b, CastBarDB.ForegroundOpacity end
 	end
-	if not r then r, g, b, a = unpack(CastBarDB.Foreground) end
-	if UUF.IsInterruptOnCooldown and C_CurveUtil.EvaluateColorValueFromBoolean and castBar.UUFCastActive and UnitCanAttack("player", unit) and UUF:IsInterruptOnCooldown() then
+	if interruptOnCooldown and castBar.UUFCastActive and UnitCanAttack("player", unit) and C_CurveUtil.EvaluateColorValueFromBoolean then
 		local CDR, CDG, CDB, CDA = unpack(CastBarDB.InterruptCooldownColour or CastBarDB.InterruptOnCooldownColour)
 		r = C_CurveUtil.EvaluateColorValueFromBoolean(castBar.UUFNotInterruptible, r, CDR)
 		g = C_CurveUtil.EvaluateColorValueFromBoolean(castBar.UUFNotInterruptible, g, CDG)
@@ -155,11 +155,14 @@ function UUF:CreateUnitCastBar(unitFrame, unit)
         end
 
         unitFrame.Castbar.PostCastInterruptible = function(frameCastBar, castUnit, _, notInterruptible)
+			if not frameCastBar.UUFCastActive then return end
 			frameCastBar.UUFNotInterruptible = notInterruptible
             if frameCastBar.NotInterruptibleOverlay then frameCastBar.NotInterruptibleOverlay:SetAlphaFromBoolean(notInterruptible, 1, 0) end
 			SetCastBarColour(frameCastBar, castUnit, UUF:GetUnitDB(unitFrame, castUnit).CastBar)
         end
         unitFrame.Castbar.PostCastFail = function(frameCastBar)
+			frameCastBar.UUFCastActive = false
+			frameCastBar.UUFNotInterruptible = nil
 			frameCastBar:SetStatusBarColor(unpack(UUF:GetUnitDB(unitFrame, unit).CastBar.InterruptedFailedColour))
             if frameCastBar.NotInterruptibleOverlay then frameCastBar.NotInterruptibleOverlay:SetAlpha(0) end
         end
@@ -344,8 +347,19 @@ end
 local InterruptCooldownFrame = CreateFrame("Frame")
 InterruptCooldownFrame:RegisterEvent("SPELLS_CHANGED")
 InterruptCooldownFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
-InterruptCooldownFrame:SetScript("OnEvent", function()
-	if not UUF.db or not UUF.GetNormalizedUnit then return end
+InterruptCooldownFrame:SetScript("OnEvent", function(_, event)
+	if not UUF.GetInterruptSpellID then return end
+	if event == "SPELLS_CHANGED" or not interruptSpellID then
+		local spellID = UUF:GetInterruptSpellID()
+		if spellID ~= interruptSpellID then interruptOnCooldown = false end
+		interruptSpellID = spellID
+	end
+	-- Blizzard guarantees isOnGCD only while handling SPELL_UPDATE_COOLDOWN.
+	if event == "SPELL_UPDATE_COOLDOWN" then
+		local info = interruptSpellID and C_Spell.GetSpellCooldown(interruptSpellID)
+		interruptOnCooldown = info and info.isEnabled and info.isActive and not info.isOnGCD
+	end
+	if not UUF.db then return end
 	for i = 1, 9 do
 		local unitFrame = i == 1 and UUF.PLAYER or i == 2 and UUF.TARGET or i == 3 and UUF.FOCUS or i == 4 and UUF.PET or UUF["BOSS" .. (i - 4)]
 		local castBar = unitFrame and unitFrame.Castbar

@@ -1,7 +1,11 @@
 local _, UUF = ...
 
 local function Update3DPortrait(unitFrame, _, unit)
-	if not unit or not UnitIsUnit(unitFrame.__unit, unit) then return end
+	if not unit then return end
+	if unitFrame.__unit ~= unit then
+		local sameUnit = UnitIsUnit(unitFrame.__unit, unit)
+		if UUF:IsSecretValue(sameUnit) or not sameUnit then return end
+	end
 
 	local unitPortrait = unitFrame.Portrait
 	if unitPortrait.PreUpdate then unitPortrait:PreUpdate(unit) end

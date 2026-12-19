@@ -1,3 +1,12 @@
+## V12.1.7
+- Updated for Retail 12.1.7 with oUF 14.3.2.
+- Player and target frames stay near the centre when the cooldown viewer is unavailable.
+- Failed and interrupted casts keep their colour during the hold time. The global cooldown no longer changes the interrupt colour.
+- Health and mana tags now respect decimal places and percent signs. Combined health tags show dead, ghost and offline status at every precision.
+- Fixed stale healer mana and maximum health text after role and health changes.
+- Fixed portrait, target border, range, dispel and name updates when WoW restricts unit information.
+- Fixed a missing Dragonflight background texture.
+
 ## V12.1.0
 - Add Party / Raid Frames.
 - Add Dedicated Augmentation Raid Frames.

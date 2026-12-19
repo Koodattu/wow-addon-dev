@@ -119,7 +119,7 @@ function UUF:UpdateUnitDispelState(unitFrame, unit)
 		UUF:UpdateDispelColorCurve(unitFrame)
 	end
 
-	if not UnitIsUnit(unitToken, "player") and not UnitIsFriend("player", unitToken) then
+	if unitToken ~= "player" and not UnitIsFriend("player", unitToken) then
 		unitFrame.DispelHighlight:Hide()
 		return
 	end

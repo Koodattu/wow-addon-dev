@@ -158,8 +158,7 @@ function UUF:SpawnUnitFrame(unit)
     end
 
     if unit == "player" or unit == "target" then
-        local parentFrame = UUF.db.profile.Units[unit].HealthBar.AnchorToCooldownViewer and _G["UUF_CDMAnchor"] or UIParent
-        UUF[unit:upper()]:SetPoint(FrameDB.Layout[1], parentFrame, FrameDB.Layout[2], FrameDB.Layout[3], FrameDB.Layout[4])
+        UUF:AnchorMainFrame(UUF[unit:upper()], FrameDB.Layout, UnitDB.HealthBar.AnchorToCooldownViewer)
         UUF[unit:upper()]:SetSize(FrameDB.Width, FrameDB.Height)
     elseif unit == "targettarget" or unit == "focus" or unit == "focustarget" or unit == "pet" then
         local parentFrame = _G[UUF.db.profile.Units[unit].Frame.AnchorParent] or UIParent
