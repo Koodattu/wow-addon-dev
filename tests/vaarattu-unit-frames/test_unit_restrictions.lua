@@ -21,7 +21,7 @@ for _, element in ipairs({"Portrait", "Indicators/TargetGlow", "Range", "DispelH
 end
 
 local unit = "targettarget"
-local frame = {__unit = unit, Container = {}, TargetIndicator = {}}
+local frame = {__unit = unit, Container = CreateFrame(), RegisterEvent = noop}
 local comparison = secret
 function UnitIsUnit() return comparison end
 function UnitGUID() return secret end
@@ -38,12 +38,44 @@ comparison = true
 portrait.Override(frame, "UNIT_PORTRAIT_UPDATE", "focus")
 assert(displayed == "focus")
 
+-- oUF probes the styled frame for its own TargetIndicator when spawning it.
+local enableTarget
+local ouf = {}
+function ouf:AddElement(name, _, enable)
+    if name == "TargetIndicator" then enableTarget = enable end
+end
+assert(loadfile("vaarattu-unit-frames/Libraries/oUF/elements/targetindicator.lua"))("VaarattuUnitFrames", {oUF = ouf})
+local function checkOwnership(styledFrame)
+    assert(not enableTarget(styledFrame, unit), "oUF claimed Vaarattu's " .. db.Indicators.Target.Style .. " indicator")
+end
+db.Indicators.Target.Style = "Glow"
+local fresh = {__unit = unit, Container = CreateFrame(), RegisterEvent = noop}
+addon:CreateUnitTargetGlowIndicator(fresh, unit)
+checkOwnership(fresh)
+
+db.Indicators.Target.Style = "Border"
 function frame.Container:SetBackdropBorderColor(r) self.red = r end
+addon:CreateUnitTargetGlowIndicator(frame, unit)
+checkOwnership(frame)
 addon:UpdateTargetGlowIndicator(frame, unit)
 assert(frame.Container.red == 1)
 comparison = secret
 addon:UpdateTargetGlowIndicator(frame, unit)
 assert(frame.Container.red == 0, "a restricted comparison should clear the border")
+
+db.Indicators.Target.Style = "Glow"
+addon:UpdateUnitTargetGlowIndicator(frame, unit)
+checkOwnership(frame)
+local glow = frame.TargetIndicatorFrame
+function glow:SetAlphaFromBoolean(value, yes, no)
+    assert(yes == 1 and no == 0)
+    self.condition = value
+end
+addon:RegisterTargetGlowIndicatorFrame(frame, unit)
+assert(glow.condition == secret, "pass the restricted comparison directly to the alpha setter")
+db.Indicators.Target.Style = "Border"
+addon:UpdateUnitTargetGlowIndicator(frame, unit)
+checkOwnership(frame)
 
 function UnitExists() return true end
 function UnitIsDeadOrGhost() return false end

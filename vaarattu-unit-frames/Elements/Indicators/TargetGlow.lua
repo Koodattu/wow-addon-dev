@@ -13,21 +13,22 @@ unitIsTargetEvtFrame:SetScript("OnEvent", function(_, event, eventUnit)
 	end
 end)
 
+-- oUF auto-enables its own TargetIndicator when that field is present.
 function UUF:CreateUnitTargetGlowIndicator(unitFrame, unit)
     local TargetIndicatorDB = UUF:GetUnitDB(unitFrame, unit).Indicators.Target
     if TargetIndicatorDB then
         if TargetIndicatorDB.Style == "Border" then
-            unitFrame.TargetIndicator = unitFrame.Container
+            unitFrame.UUFTargetIndicator = unitFrame.Container
         else
             unitFrame.TargetIndicatorFrame = CreateFrame("Frame", UUF:FetchFrameName(unit).."_TargetIndicator", unitFrame.Container, "BackdropTemplate")
-            unitFrame.TargetIndicator = unitFrame.TargetIndicatorFrame
+            unitFrame.UUFTargetIndicator = unitFrame.TargetIndicatorFrame
             unitFrame.TargetIndicatorFrame:SetFrameLevel(unitFrame.Container:GetFrameLevel() + 3)
             unitFrame.TargetIndicatorFrame:SetBackdropColor(0, 0, 0, 0)
-            unitFrame.TargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
-            unitFrame.TargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
-            unitFrame.TargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
-            unitFrame.TargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
-            unitFrame.TargetIndicator:SetAlpha(0)
+            unitFrame.UUFTargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
+            unitFrame.UUFTargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
+            unitFrame.UUFTargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
+            unitFrame.UUFTargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
+            unitFrame.UUFTargetIndicator:SetAlpha(0)
         end
     end
 end
@@ -35,9 +36,9 @@ end
 function UUF:UpdateUnitTargetGlowIndicator(unitFrame, unit)
     local TargetIndicatorDB = UUF:GetUnitDB(unitFrame, unit).Indicators.Target
     if unitFrame and TargetIndicatorDB then
-        if unitFrame.TargetIndicator and unitFrame.TargetIndicator ~= unitFrame.Container then unitFrame.TargetIndicator:SetAlpha(0) end
+        if unitFrame.UUFTargetIndicator and unitFrame.UUFTargetIndicator ~= unitFrame.Container then unitFrame.UUFTargetIndicator:SetAlpha(0) end
         if TargetIndicatorDB.Style == "Border" then
-            unitFrame.TargetIndicator = unitFrame.Container
+            unitFrame.UUFTargetIndicator = unitFrame.Container
             unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1)
             UUF:UpdateTargetGlowIndicator(unitFrame, unit)
             return
@@ -47,19 +48,19 @@ function UUF:UpdateUnitTargetGlowIndicator(unitFrame, unit)
             unitFrame.TargetIndicatorFrame = CreateFrame("Frame", UUF:FetchFrameName(unit).."_TargetIndicator", unitFrame.Container, "BackdropTemplate")
             unitFrame.TargetIndicatorFrame:SetFrameLevel(unitFrame.Container:GetFrameLevel() + 3)
         end
-        unitFrame.TargetIndicator = unitFrame.TargetIndicatorFrame
-        unitFrame.TargetIndicator:ClearAllPoints()
-        unitFrame.TargetIndicator:SetBackdropColor(0, 0, 0, 0)
-        unitFrame.TargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
-        unitFrame.TargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
-        unitFrame.TargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
-        unitFrame.TargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
+        unitFrame.UUFTargetIndicator = unitFrame.TargetIndicatorFrame
+        unitFrame.UUFTargetIndicator:ClearAllPoints()
+        unitFrame.UUFTargetIndicator:SetBackdropColor(0, 0, 0, 0)
+        unitFrame.UUFTargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
+        unitFrame.UUFTargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
+        unitFrame.UUFTargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
+        unitFrame.UUFTargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
         UUF:UpdateTargetGlowIndicator(unitFrame, unit)
     end
 end
 
 function UUF:UpdateTargetGlowIndicator(unitFrame, unit)
-    if unitFrame and unitFrame.TargetIndicator then
+    if unitFrame and unitFrame.UUFTargetIndicator then
         local TargetIndicatorDB = UUF:GetUnitDB(unitFrame, unit).Indicators.Target
         if TargetIndicatorDB.Style == "Border" then
             local isTarget = TargetIndicatorDB.Enabled and UnitIsUnit("target", unit == "partyplayer" and "player" or unit)
@@ -68,9 +69,9 @@ function UUF:UpdateTargetGlowIndicator(unitFrame, unit)
         else
             unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1)
             if TargetIndicatorDB.Enabled then
-                unitFrame.TargetIndicator:SetAlphaFromBoolean(UnitIsUnit("target", unit == "partyplayer" and "player" or unit), 1, 0)
+                unitFrame.UUFTargetIndicator:SetAlphaFromBoolean(UnitIsUnit("target", unit == "partyplayer" and "player" or unit), 1, 0)
             else
-                unitFrame.TargetIndicator:SetAlpha(0)
+                unitFrame.UUFTargetIndicator:SetAlpha(0)
             end
         end
     end
@@ -86,7 +87,7 @@ function UUF:RegisterTargetGlowIndicatorFrame(frameName, unit)
 		UUF:UpdateTargetGlowIndicator(unitFrame, unit)
 	else
 		UUF.TargetHighlightEvtFrames[unitFrame] = nil
-		if unitFrame.TargetIndicator == unitFrame.Container then unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1) elseif unitFrame.TargetIndicator then unitFrame.TargetIndicator:SetAlpha(0) end
+		if unitFrame.UUFTargetIndicator == unitFrame.Container then unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1) elseif unitFrame.UUFTargetIndicator then unitFrame.UUFTargetIndicator:SetAlpha(0) end
 	end
 end
 

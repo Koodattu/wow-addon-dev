@@ -263,25 +263,25 @@ local function ApplyTestGroupFrame(unitFrame, unit, index, displayName, element)
 		SetTestTexture(unitFrame.RaidTargetIndicator, IndicatorDB.RaidTargetMarker.Enabled, "Interface\\TargetingFrame\\UI-RaidTargetingIcons", unpack(coords))
 	end
 
-	if (updateAll or element == "Indicators") and unitFrame.TargetIndicator and IndicatorDB.Target then
+	if (updateAll or element == "Indicators") and unitFrame.UUFTargetIndicator and IndicatorDB.Target then
 		if IndicatorDB.Target.Style == "Border" then
-			if unitFrame.TargetIndicator ~= unitFrame.Container then unitFrame.TargetIndicator:SetAlpha(0) end
-			unitFrame.TargetIndicator = unitFrame.Container
+			if unitFrame.UUFTargetIndicator ~= unitFrame.Container then unitFrame.UUFTargetIndicator:SetAlpha(0) end
+			unitFrame.UUFTargetIndicator = unitFrame.Container
 			unitFrame.Container:SetBackdropBorderColor(IndicatorDB.Target.Enabled and index == 1 and IndicatorDB.Target.Colour[1] or 0, IndicatorDB.Target.Enabled and index == 1 and IndicatorDB.Target.Colour[2] or 0, IndicatorDB.Target.Enabled and index == 1 and IndicatorDB.Target.Colour[3] or 0, IndicatorDB.Target.Enabled and index == 1 and (IndicatorDB.Target.Colour[4] or 1) or 1)
 		else
 			if not unitFrame.TargetIndicatorFrame then
 				unitFrame.TargetIndicatorFrame = CreateFrame("Frame", UUF:FetchFrameName(unit).."_TargetIndicator", unitFrame.Container, "BackdropTemplate")
 				unitFrame.TargetIndicatorFrame:SetFrameLevel(unitFrame.Container:GetFrameLevel() + 3)
 			end
-			unitFrame.TargetIndicator = unitFrame.TargetIndicatorFrame
+			unitFrame.UUFTargetIndicator = unitFrame.TargetIndicatorFrame
 			unitFrame.Container:SetBackdropBorderColor(0, 0, 0, 1)
-			unitFrame.TargetIndicator:ClearAllPoints()
-			unitFrame.TargetIndicator:SetBackdropColor(0, 0, 0, 0)
-			unitFrame.TargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
-			unitFrame.TargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
-			unitFrame.TargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
-			unitFrame.TargetIndicator:SetBackdropBorderColor(IndicatorDB.Target.Colour[1], IndicatorDB.Target.Colour[2], IndicatorDB.Target.Colour[3], IndicatorDB.Target.Colour[4])
-			unitFrame.TargetIndicator:SetAlpha(IndicatorDB.Target.Enabled and index == 1 and 1 or 0)
+			unitFrame.UUFTargetIndicator:ClearAllPoints()
+			unitFrame.UUFTargetIndicator:SetBackdropColor(0, 0, 0, 0)
+			unitFrame.UUFTargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
+			unitFrame.UUFTargetIndicator:SetPoint("TOPLEFT", unitFrame.Container, "TOPLEFT", -3, 3)
+			unitFrame.UUFTargetIndicator:SetPoint("BOTTOMRIGHT", unitFrame.Container, "BOTTOMRIGHT", 3, -3)
+			unitFrame.UUFTargetIndicator:SetBackdropBorderColor(IndicatorDB.Target.Colour[1], IndicatorDB.Target.Colour[2], IndicatorDB.Target.Colour[3], IndicatorDB.Target.Colour[4])
+			unitFrame.UUFTargetIndicator:SetAlpha(IndicatorDB.Target.Enabled and index == 1 and 1 or 0)
 		end
 	end
 	if (updateAll or element == "Indicators") and unitFrame.ThreatIndicator and IndicatorDB.Threat then
@@ -559,31 +559,31 @@ local function UpdateBossTestEnvironment(element)
 				UUF:CreateTestAuras(BossFrame, "boss" .. i)
 			end
 
-			if (updateAll or element == "Indicators") and BossFrame.TargetIndicator then
+			if (updateAll or element == "Indicators") and BossFrame.UUFTargetIndicator then
 				local TargetIndicatorDB = BossDB.Indicators.Target
 				if TargetIndicatorDB.Style == "Border" then
-					if BossFrame.TargetIndicator ~= BossFrame.Container then BossFrame.TargetIndicator:SetAlpha(0) BossFrame.TargetIndicator:Hide() end
-					BossFrame.TargetIndicator = BossFrame.Container
+					if BossFrame.UUFTargetIndicator ~= BossFrame.Container then BossFrame.UUFTargetIndicator:SetAlpha(0) BossFrame.UUFTargetIndicator:Hide() end
+					BossFrame.UUFTargetIndicator = BossFrame.Container
 					BossFrame.Container:SetBackdropBorderColor(TargetIndicatorDB.Enabled and i % 2 == 1 and TargetIndicatorDB.Colour[1] or 0, TargetIndicatorDB.Enabled and i % 2 == 1 and TargetIndicatorDB.Colour[2] or 0, TargetIndicatorDB.Enabled and i % 2 == 1 and TargetIndicatorDB.Colour[3] or 0, TargetIndicatorDB.Enabled and i % 2 == 1 and (TargetIndicatorDB.Colour[4] or 1) or 1)
 				else
 					if not BossFrame.TargetIndicatorFrame then
 						BossFrame.TargetIndicatorFrame = CreateFrame("Frame", UUF:FetchFrameName("boss" .. i).."_TargetIndicator", BossFrame.Container, "BackdropTemplate")
 						BossFrame.TargetIndicatorFrame:SetFrameLevel(BossFrame.Container:GetFrameLevel() + 3)
 					end
-					BossFrame.TargetIndicator = BossFrame.TargetIndicatorFrame
+					BossFrame.UUFTargetIndicator = BossFrame.TargetIndicatorFrame
 					BossFrame.Container:SetBackdropBorderColor(0, 0, 0, 1)
-					BossFrame.TargetIndicator:ClearAllPoints()
-					BossFrame.TargetIndicator:SetBackdropColor(0, 0, 0, 0)
-					BossFrame.TargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
-					BossFrame.TargetIndicator:SetPoint("TOPLEFT", BossFrame.Container, "TOPLEFT", -3, 3)
-					BossFrame.TargetIndicator:SetPoint("BOTTOMRIGHT", BossFrame.Container, "BOTTOMRIGHT", 3, -3)
-					BossFrame.TargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
+					BossFrame.UUFTargetIndicator:ClearAllPoints()
+					BossFrame.UUFTargetIndicator:SetBackdropColor(0, 0, 0, 0)
+					BossFrame.UUFTargetIndicator:SetBackdrop({ edgeFile = "Interface\\AddOns\\VaarattuUnitFrames\\Media\\Textures\\Glow.tga", edgeSize = 3, insets = {left = -3, right = -3, top = -3, bottom = -3} })
+					BossFrame.UUFTargetIndicator:SetPoint("TOPLEFT", BossFrame.Container, "TOPLEFT", -3, 3)
+					BossFrame.UUFTargetIndicator:SetPoint("BOTTOMRIGHT", BossFrame.Container, "BOTTOMRIGHT", 3, -3)
+					BossFrame.UUFTargetIndicator:SetBackdropBorderColor(TargetIndicatorDB.Colour[1], TargetIndicatorDB.Colour[2], TargetIndicatorDB.Colour[3], TargetIndicatorDB.Colour[4])
 					if TargetIndicatorDB.Enabled and i % 2 == 1 then
-						BossFrame.TargetIndicator:SetAlpha(1)
-						BossFrame.TargetIndicator:Show()
+						BossFrame.UUFTargetIndicator:SetAlpha(1)
+						BossFrame.UUFTargetIndicator:Show()
 					else
-						BossFrame.TargetIndicator:SetAlpha(0)
-						BossFrame.TargetIndicator:Hide()
+						BossFrame.UUFTargetIndicator:SetAlpha(0)
+						BossFrame.UUFTargetIndicator:Hide()
 					end
 				end
 			end
